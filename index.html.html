@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vault5 — Savings Buckets & Recoverable Loans Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#151d2e',
+              925: '#0d1320',
+              950: '#080c14',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    .modal-backdrop {
+      animation: fadeIn 0.16s ease-out;
+    }
+    .modal-panel {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 pb-24 md:pb-12 transition-colors duration-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/25 shrink-0">
+          <i data-lucide="vault" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">Vault5</h1>
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">5 Buckets</span>
+          </div>
+          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">Savings Buckets & Recoverable Loans</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/70" aria-label="Primary">
+        <button onclick="switchTab('buckets')" data-tab="buckets" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i> Buckets
+        </button>
+        <button onclick="switchTab('circles')" data-tab="circles" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="repeat" class="w-4 h-4"></i> Circles
+          <span id="nav-active-circles-badge" class="ml-0.5 px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">0</span>
+        </button>
+        <button onclick="switchTab('ledger')" data-tab="ledger" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Ledger
+        </button>
+        <button onclick="switchTab('loans')" data-tab="loans" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="hand-coins" class="w-4 h-4"></i> Recoverable Loans
+          <span id="nav-active-loans-badge" class="ml-0.5 px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">0</span>
+        </button>
+        <button onclick="switchTab('data')" data-tab="data" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4"></i> Data & Sync
+        </button>
+      </nav>
+
+      <!-- Right Controls: Theme + Currency + Primary CTA -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" title="Toggle Light / Dark Mode"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+
+        <span class="hidden sm:inline-flex items-center px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-extrabold border border-slate-200/80 dark:border-slate-700">
+          OMR
+        </span>
+
+        <button onclick="openTransactionModal()"
+          class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm shadow-emerald-600/25 flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Log <span class="hidden sm:inline">Transaction</span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+
+    <!-- Subtle Demo Data Banner -->
+    <div id="demo-banner" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:px-5 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          Your 5 savings buckets start clean at <strong class="text-slate-900 dark:text-white tabular-nums">0.000</strong>. Enter opening balances in <button onclick="switchTab('data')" class="underline font-semibold text-emerald-600 dark:text-emerald-400 cursor-pointer">Data & Sync</button> or preview full demo numbers.
+        </p>
+      </div>
+      <button onclick="loadDemoData()" class="self-start sm:self-auto shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/90 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800 transition cursor-pointer">
+        Load Demo Data
+      </button>
+    </div>
+
+    <!-- Top 3 KPI Summary Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Liquid Savings</span>
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <i data-lucide="landmark" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpi-liquid" class="mt-2.5 text-2xl sm:text-[28px] font-extrabold text-slate-900 dark:text-white tabular-nums tracking-tight">0.000 OMR</div>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Combined cash across all 5 buckets
+        </p>
+      </div>
+
+      <div onclick="switchTab('loans')" class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-amber-300 dark:hover:border-amber-700 transition cursor-pointer group">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recoverable Loans</span>
+          <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition">
+            <i data-lucide="hand-coins" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpi-recoverable" class="mt-2.5 text-2xl sm:text-[28px] font-extrabold text-amber-600 dark:text-amber-400 tabular-nums tracking-tight">0.000 OMR</div>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+          <span>Active loans owed back (<span id="kpi-borrower-count">0</span> borrowers)</span>
+          <span class="text-amber-600 dark:text-amber-400 font-semibold group-hover:underline">Manage &rarr;</span>
+        </p>
+      </div>
+
+      <div class="bg-slate-900 dark:bg-slate-850 text-white rounded-2xl p-4 sm:p-5 border border-slate-800 dark:border-slate-700/80 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Net Savings Position</span>
+          <span class="w-8 h-8 rounded-xl bg-slate-800 dark:bg-slate-800 text-emerald-400 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpi-net-position" class="mt-2.5 text-2xl sm:text-[28px] font-extrabold text-white tabular-nums tracking-tight">0.000 OMR</div>
+        <p class="mt-1 text-xs text-slate-400">Total Liquid Savings + Recoverable Loans</p>
+      </div>
+    </section>
+
+    <!-- TAB 1: BUCKETS -->
+    <div id="tab-buckets" class="tab-view space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Buckets & Receivables Allocation</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Live distribution across your 5 savings accounts plus active recoverable loans</p>
+          </div>
+          <div onclick="openTransactionModal('Outflow', 'bucket_dry_powder')"
+            class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/70 cursor-pointer hover:bg-indigo-100/80 dark:hover:bg-indigo-900/60 transition self-start sm:self-auto">
+            <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+            <div class="text-xs">
+              <span class="text-indigo-700 dark:text-indigo-300 font-semibold">Ready to Invest (Dry Powder): </span>
+              <strong id="dry-powder-highlight" class="text-indigo-950 dark:text-white font-extrabold tabular-nums">0.000 OMR</strong>
+            </div>
+          </div>
+        </div>
+        <div id="allocation-bar" class="h-3.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5 p-0.5"></div>
+        <div id="allocation-legend" class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300"></div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Your 5 Savings Buckets</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Separate from your daily spending account.</p>
+          </div>
+          <button onclick="switchTab('data')" class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Edit Opening Balances
+          </button>
+        </div>
+        <div id="buckets-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div class="px-4 sm:px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Recent Savings Activity</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Latest allocations, investment transfers, recoverable loans & payouts</p>
+          </div>
+          <button onclick="switchTab('ledger')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer">
+            View Full Ledger <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div id="recent-transactions-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CIRCLES -->
+    <div id="tab-circles" class="tab-view hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Saving Circles (Jam'iyah)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Track single lump-sum and staggered multi-payout circles.</p>
+        </div>
+        <button onclick="addDemoCircle()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">
+          + Add Sample Circle
+        </button>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-400">Total Contributed</span>
+          <div id="circle-kpi-contributed" class="mt-1.5 text-xl font-extrabold tabular-nums">0.000 OMR</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-400">Expected Total Payout</span>
+          <div id="circle-kpi-expected" class="mt-1.5 text-xl font-extrabold text-teal-600 tabular-nums">0.000 OMR</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-400">Remaining Commitment</span>
+          <div id="circle-kpi-remaining" class="mt-1.5 text-xl font-extrabold text-amber-600 tabular-nums">0.000 OMR</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase text-slate-400">Received / Pending</span>
+          <div id="circle-kpi-payouts-split" class="mt-1.5 text-sm font-extrabold tabular-nums">0.000 / 0.000</div>
+        </div>
+      </div>
+      <div id="circles-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </div>
+
+    <!-- TAB 3: LEDGER -->
+    <div id="tab-ledger" class="tab-view hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Savings Transactions Ledger</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Filter by bucket, event type, borrower, or note</p>
+          </div>
+          <button onclick="openTransactionModal()" class="text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 rounded-xl cursor-pointer">+ Log Transaction</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input type="text" id="ledger-search" oninput="renderLedger()" placeholder="Search borrower or note..." class="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          <select id="ledger-filter-bucket" onchange="renderLedger()" class="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"></select>
+          <select id="ledger-filter-event" onchange="renderLedger()" class="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+            <option value="ALL">All Event Types</option>
+            <option value="Salary / Surplus Sweep">Salary / Surplus Sweep</option>
+            <option value="Monthly Investment Allocation">Monthly Investment Allocation</option>
+            <option value="Loan Given (Recoverable)">Loan Given (Recoverable)</option>
+            <option value="Loan Repaid (Recoverable)">Loan Repaid (Recoverable)</option>
+            <option value="Sent to Investment App">Sent to Investment App</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 rounded-xl text-xs">
+          <span><strong id="ledger-count">0</strong> transactions shown</span>
+          <div class="flex items-center gap-4 tabular-nums">
+            <span class="text-emerald-600 font-semibold">Inflows: <span id="ledger-sum-in">0.000</span></span>
+            <span class="text-rose-600 font-semibold">Outflows: <span id="ledger-sum-out">0.000</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 text-[11px] font-bold uppercase text-slate-500">
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Bucket</th>
+                <th class="py-3 px-4">Event Type</th>
+                <th class="py-3 px-4">Borrower / Note</th>
+                <th class="py-3 px-4 text-right">Amount</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="ledger-empty-state" class="hidden py-12 text-center text-xs text-slate-500">No transactions found.</div>
+      </div>
+    </div>
+
+    <!-- TAB 4: LOANS -->
+    <div id="tab-loans" class="tab-view hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Recoverable Personal Loans</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Money lent to anyone is tracked as a recoverable receivable.</p>
+        </div>
+        <button onclick="openTransactionModal('Outflow', 'bucket_liquid', 'Loan Given (Recoverable)')" class="bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer">+ Record Loan Given</button>
+      </div>
+      <div id="loans-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- TAB 5: DATA & SYNC -->
+    <div id="tab-data" class="tab-view hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-emerald-200/90 dark:border-emerald-800/70 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <i data-lucide="cloud" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Google Sheets Cloud Sync</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Syncs every input directly to your Google Sheet across iPhone & Android tablet.</p>
+            </div>
+          </div>
+          <span id="sheet-sync-status" class="self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Not connected</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input type="url" id="sheet-sync-url" placeholder="Paste Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)"
+            class="flex-1 px-3 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          <button type="button" onclick="saveSheetSyncUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+            Save URL
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="pushStateToGoogleSheet(true)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Push Now to Sheet
+          </button>
+          <button type="button" onclick="pullStateFromGoogleSheet()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i> Pull Latest from Sheet
+          </button>
+          <button type="button" onclick="testGoogleSheetConnection()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/70 text-xs font-bold cursor-pointer">
+            Test GET Link
+          </button>
+        </div>
+        <p id="sheet-sync-hint" class="text-[11px] text-slate-500 dark:text-slate-400">
+          Tip: If your sheet still looks blank, refresh your <code class="font-mono">/exec</code> URL in a browser tab—if <code class="font-mono">updatedAt</code> changes, the push reached Apps Script.
+        </p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Configure Opening Balances & Goals (All 5 Buckets)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Set the starting balance currently sitting in each bank account.</p>
+          </div>
+          <button onclick="saveBulkBucketSettings()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+            Save All 5 Buckets
+          </button>
+        </div>
+        <div id="bulk-buckets-editor" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="exportJSON()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Export JSON Backup</button>
+        <button onclick="zeroAllData()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">Start Fresh (Zero All)</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5 flex items-center justify-around">
+    <button onclick="switchTab('buckets')" data-tab="buckets" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-2.5 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="layout-grid" class="w-5 h-5"></i><span>Buckets</span>
+    </button>
+    <button onclick="switchTab('circles')" data-tab="circles" class="mobile-nav-btn relative flex flex-col items-center gap-0.5 py-1.5 px-2.5 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="repeat" class="w-5 h-5"></i><span>Circles</span>
+      <span id="mobile-circles-badge" class="hidden absolute top-1 right-1.5 w-4 h-4 rounded-full bg-teal-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+    </button>
+    <button onclick="switchTab('ledger')" data-tab="ledger" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-2.5 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="arrow-left-right" class="w-5 h-5"></i><span>Ledger</span>
+    </button>
+    <button onclick="switchTab('loans')" data-tab="loans" class="mobile-nav-btn relative flex flex-col items-center gap-0.5 py-1.5 px-2.5 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="hand-coins" class="w-5 h-5"></i><span>Loans</span>
+      <span id="mobile-loans-badge" class="hidden absolute top-1 right-1.5 w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+    </button>
+    <button onclick="switchTab('data')" data-tab="data" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-2.5 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="database" class="w-5 h-5"></i><span>Data</span>
+    </button>
+  </nav>
+
+  <!-- Transaction Modal -->
+  <div id="tx-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden modal-panel">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Log Savings Transaction</h3>
+        <button onclick="closeModal('tx-modal')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveTransaction(event)" class="p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+          <button type="button" id="dir-inflow-btn" onclick="setTxDirection('Inflow')" class="py-2 rounded-lg text-xs font-bold cursor-pointer">Inflow (+)</button>
+          <button type="button" id="dir-outflow-btn" onclick="setTxDirection('Outflow')" class="py-2 rounded-lg text-xs font-bold cursor-pointer">Outflow (-)</button>
+        </div>
+        <input type="hidden" id="tx-direction" value="Inflow" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Savings Bucket</label>
+            <select id="tx-bucket" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Date</label>
+            <input type="date" id="tx-date" required class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Event Type</label>
+            <select id="tx-event" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+              <option value="Salary / Surplus Sweep">Salary / Surplus Sweep</option>
+              <option value="Monthly Investment Allocation">Monthly Investment Allocation</option>
+              <option value="Loan Given (Recoverable)">Loan Given (Recoverable)</option>
+              <option value="Loan Repaid (Recoverable)">Loan Repaid (Recoverable)</option>
+              <option value="Sent to Investment App">Sent to Investment App</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Amount (OMR)</label>
+            <input type="number" id="tx-amount" step="any" min="0.001" required placeholder="0.000" class="w-full px-3 py-2.5 text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Person / Borrower</label>
+            <input type="text" id="tx-person" placeholder="e.g., Khalid" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Note</label>
+            <input type="text" id="tx-note" placeholder="Optional note" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('tx-modal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bucket Edit Modal -->
+  <div id="bucket-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden modal-panel">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="bucket-modal-title" class="text-base font-bold">Edit Bucket</h3>
+        <button onclick="closeModal('bucket-modal')" class="p-2 rounded-xl text-slate-400 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveSingleBucket(event)" class="p-5 space-y-4">
+        <input type="hidden" id="edit-bucket-id" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">Opening Balance (OMR)</label>
+          <input type="number" id="edit-bucket-opening" step="any" min="0" required class="w-full px-3 py-2.5 text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Target Goal (OMR)</label>
+          <input type="number" id="edit-bucket-goal" step="any" min="0" required class="w-full px-3 py-2.5 text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('bucket-modal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const THEME_KEY = 'vault5_theme';
+    const STORAGE_KEY = 'vault5_state_v1';
+    const SHEET_SYNC_URL_KEY = 'vault5_sheet_sync_url';
+
+    function getDefaultBuckets() {
+      return [
+        { id: 'bucket_dry_powder', name: 'Dry powder bucket (NB-01)', type: 'Investment Holding Box', openingBalance: 0, targetGoal: 0, color: '#6366f1' },
+        { id: 'bucket_liquid', name: 'liquid saving bucket (NB-18)', type: 'Buffer / Liquid & Lending', openingBalance: 0, targetGoal: 0, color: '#10b981' },
+        { id: 'bucket_emergency', name: 'emergency bucket (NB-19)', type: 'Buffer / Protection', openingBalance: 0, targetGoal: 0, color: '#f59e0b' },
+        { id: 'bucket_travel', name: 'Travel bucket (NB-01)', type: 'Goal / Sinking Fund', openingBalance: 0, targetGoal: 0, color: '#0ea5e9' },
+        { id: 'bucket_annual', name: 'Annual bucket (BM)', type: 'Goal / Sinking Fund', openingBalance: 0, targetGoal: 0, color: '#8b5cf6' }
+      ];
+    }
+
+    let appState = { currency: 'OMR', buckets: getDefaultBuckets(), transactions: [], loans: [], circles: [] };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.buckets)) {
+            appState = {
+              currency: 'OMR',
+              buckets: parsed.buckets,
+              transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+              loans: Array.isArray(parsed.loans) ? parsed.loans : [],
+              circles: Array.isArray(parsed.circles) ? parsed.circles : []
+            };
+          }
+        }
+      } catch (e) { console.warn(e); }
+    }
+
+    function getSheetSyncUrl() { return localStorage.getItem(SHEET_SYNC_URL_KEY) || ''; }
+
+    function updateSheetSyncBadge(label, status = 'off') {
+      const badge = document.getElementById('sheet-sync-status');
+      if (!badge) return;
+      badge.textContent = label;
+      badge.className = status === 'ok'
+        ? 'self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+        : 'self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+    }
+
+    function saveSheetSyncUrl() {
+      const input = document.getElementById('sheet-sync-url');
+      if (!input) return;
+      const url = input.value.trim();
+      if (!url) {
+        localStorage.removeItem(SHEET_SYNC_URL_KEY);
+        updateSheetSyncBadge('Not connected', 'off');
+        showToast('Cleared Google Sheets sync URL', 'info');
+        return;
+      }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
+        showToast('Paste a valid Google Apps Script Web App URL ending in /exec', 'error');
+        return;
+      }
+      localStorage.setItem(SHEET_SYNC_URL_KEY, url);
+      updateSheetSyncBadge('Connected', 'ok');
+      showToast('Google Sheets sync URL saved!');
+      pushStateToGoogleSheet(true);
+    }
+
+    let _pushTimer = null;
+    function pushStateToGoogleSheet(immediate = false) {
+      const url = getSheetSyncUrl();
+      if (!url) return;
+      const doSend = async () => {
+        try {
+          updateSheetSyncBadge('Syncing...', 'ok');
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            redirect: 'follow',
+            keepalive: true,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ state: appState })
+          });
+          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          updateSheetSyncBadge(`Synced ${now}`, 'ok');
+          const hintEl = document.getElementById('sheet-sync-hint');
+          if (hintEl) hintEl.textContent = `Last push sent at ${now}. Refresh your /exec URL in a browser tab to confirm updatedAt changed.`;
+          if (immediate) showToast('Pushed Vault5 data to Google Sheets!');
+        } catch (err) {
+          updateSheetSyncBadge('Sync error', 'off');
+          if (immediate) showToast('Could not push to Google Sheets', 'error');
+        }
+      };
+      clearTimeout(_pushTimer);
+      if (immediate) doSend();
+      else _pushTimer = setTimeout(doSend, 600);
+    }
+
+    function fetchSheetViaJsonp(url, cb) {
+      const cbName = `__vault5_cb_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+      const script = document.createElement('script');
+      const timer = setTimeout(() => { cleanup(); cb(null, new Error('Timeout')); }, 8000);
+      function cleanup() { clearTimeout(timer); delete window[cbName]; if (script.parentNode) script.parentNode.removeChild(script); }
+      window[cbName] = (data) => { cleanup(); cb(data, null); };
+      const sep = url.includes('?') ? '&' : '?';
+      script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&t=${Date.now()}`;
+      script.onerror = () => { cleanup(); cb(null, new Error('Load error')); };
+      document.body.appendChild(script);
+    }
+
+    async function testGoogleSheetConnection() {
+      const url = getSheetSyncUrl();
+      if (!url) return showToast('Paste your Google Apps Script Web App URL first', 'error');
+      try {
+        const res = await fetch(`${url}?t=${Date.now()}`);
+        const data = await res.json();
+        const hintEl = document.getElementById('sheet-sync-hint');
+        if (hintEl) hintEl.textContent = `GET OK: updatedAt = "${data.updatedAt || 'empty'}" | state = ${data.state ? 'present' : 'null'}`;
+        showToast('GET connection succeeded!');
+      } catch (e) {
+        fetchSheetViaJsonp(url, (data, err) => {
+          if (err || !data) return showToast('GET failed — check that "Who has access" is Anyone and re-deploy.', 'error');
+          const hintEl = document.getElementById('sheet-sync-hint');
+          if (hintEl) hintEl.textContent = `JSONP OK: updatedAt = "${data.updatedAt || 'empty'}" | state = ${data.state ? 'present' : 'null'}`;
+          showToast('Connected via JSONP fallback!');
+        });
+      }
+    }
+
+    async function pullStateFromGoogleSheet() {
+      const url = getSheetSyncUrl();
+      if (!url) return showToast('Paste your Google Apps Script Web App URL first', 'error');
+      try {
+        updateSheetSyncBadge('Pulling...', 'ok');
+        const res = await fetch(`${url}?t=${Date.now()}`);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error(data?.error || 'Bad response');
+        if (!data.state || !Array.isArray(data.state.buckets)) {
+          showToast('Sheet is empty. Push your data from Vault5 first.', 'info');
+          return;
+        }
+        appState = {
+          currency: 'OMR',
+          buckets: data.state.buckets,
+          transactions: Array.isArray(data.state.transactions) ? data.state.transactions : [],
+          loans: Array.isArray(data.state.loans) ? data.state.loans : [],
+          circles: Array.isArray(data.state.circles) ? data.state.circles : []
+        };
+        saveState();
+        renderAll();
+        updateSheetSyncBadge('Pulled & synced', 'ok');
+        showToast('Pulled latest data from Google Sheets!');
+      } catch (e) {
+        updateSheetSyncBadge('Pull failed', 'off');
+        showToast('Could not pull from Google Sheets.', 'error');
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+      if (getSheetSyncUrl()) pushStateToGoogleSheet(false);
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY) || 'light';
+      document.documentElement.classList.toggle('dark', saved === 'dark');
+      updateThemeIcon();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const icon = document.getElementById('theme-icon');
+      if (!icon) return;
+      icon.setAttribute('data-lucide', document.documentElement.classList.contains('dark') ? 'sun' : 'moon');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function roundPrecision(num) { return Math.round((Number(num) || 0) * 1000) / 1000; }
+
+    function formatMoney(value, includeCurrency = true) {
+      const f = roundPrecision(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      return includeCurrency ? `${f} OMR` : f;
+    }
+
+    function getBucketBalance(b) {
+      let bal = Number(b.openingBalance) || 0;
+      for (const tx of (appState.transactions || [])) {
+        if (tx.bucketId === b.id) bal += tx.direction === 'Inflow' ? (Number(tx.amount) || 0) : -(Number(tx.amount) || 0);
+      }
+      return roundPrecision(bal);
+    }
+
+    function getLoanRemaining(l) {
+      return Math.max(0, roundPrecision((Number(l.principal) || 0) - (Number(l.repaid) || 0) - (Number(l.forgiven) || 0)));
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      if (!c) return;
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600'} text-white pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all flex items-center gap-1.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+          : 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400';
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+    function setTxDirection(dir) {
+      document.getElementById('tx-direction').value = dir;
+      document.getElementById('dir-inflow-btn').className = dir === 'Inflow' ? 'py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer' : 'py-2 rounded-lg text-xs font-bold text-slate-500 cursor-pointer';
+      document.getElementById('dir-outflow-btn').className = dir === 'Outflow' ? 'py-2 rounded-lg text-xs font-bold bg-rose-600 text-white cursor-pointer' : 'py-2 rounded-lg text-xs font-bold text-slate-500 cursor-pointer';
+    }
+
+    function openTransactionModal(dir = 'Inflow', bucketId = 'bucket_liquid', eventType = null) {
+      const sel = document.getElementById('tx-bucket');
+      sel.innerHTML = appState.buckets.map(b => `<option value="${escapeHTML(b.id)}">${escapeHTML(b.name)}</option>`).join('');
+      sel.value = bucketId;
+      document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+      if (eventType) document.getElementById('tx-event').value = eventType;
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-person').value = '';
+      document.getElementById('tx-note').value = '';
+      setTxDirection(dir);
+      document.getElementById('tx-modal').classList.remove('hidden');
+    }
+
+    function handleSaveTransaction(e) {
+      e.preventDefault();
+      const direction = document.getElementById('tx-direction').value;
+      const bucketId = document.getElementById('tx-bucket').value;
+      const date = document.getElementById('tx-date').value;
+      const eventType = document.getElementById('tx-event').value;
+      const amount = roundPrecision(parseFloat(document.getElementById('tx-amount').value) || 0);
+      const person = document.getElementById('tx-person').value.trim();
+      const note = document.getElementById('tx-note').value.trim();
+      if (amount <= 0) return;
+
+      appState.transactions.push({ id: `tx_${Date.now()}`, direction, bucketId, date, eventType, amount, person, note });
+
+      if (eventType === 'Loan Given (Recoverable)' && person) {
+        appState.loans.push({ id: `loan_${Date.now()}`, borrower: person, date, purpose: note || 'Personal loan', principal: amount, repaid: 0, forgiven: 0 });
+      } else if (eventType === 'Loan Repaid (Recoverable)' && person) {
+        const loan = appState.loans.find(l => l.borrower.toLowerCase() === person.toLowerCase() && getLoanRemaining(l) > 0);
+        if (loan) loan.repaid = roundPrecision((loan.repaid || 0) + amount);
+      }
+
+      saveState();
+      renderAll();
+      closeModal('tx-modal');
+      showToast('Transaction saved!');
+    }
+
+    function openBucketModal(id) {
+      const b = appState.buckets.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('edit-bucket-id').value = b.id;
+      document.getElementById('bucket-modal-title').textContent = b.name;
+      document.getElementById('edit-bucket-opening').value = Number(b.openingBalance) || 0;
+      document.getElementById('edit-bucket-goal').value = Number(b.targetGoal) || 0;
+      document.getElementById('bucket-modal').classList.remove('hidden');
+    }
+
+    function handleSaveSingleBucket(e) {
+      e.preventDefault();
+      const b = appState.buckets.find(x => x.id === document.getElementById('edit-bucket-id').value);
+      if (!b) return;
+      b.openingBalance = roundPrecision(parseFloat(document.getElementById('edit-bucket-opening').value) || 0);
+      b.targetGoal = roundPrecision(parseFloat(document.getElementById('edit-bucket-goal').value) || 0);
+      saveState();
+      renderAll();
+      closeModal('bucket-modal');
+      showToast(`${b.name} updated!`);
+    }
+
+    function saveBulkBucketSettings() {
+      appState.buckets.forEach(b => {
+        const o = document.querySelector(`[data-bulk-open="${b.id}"]`);
+        const g = document.querySelector(`[data-bulk-goal="${b.id}"]`);
+        if (o) b.openingBalance = roundPrecision(parseFloat(o.value) || 0);
+        if (g) b.targetGoal = roundPrecision(parseFloat(g.value) || 0);
+      });
+      saveState();
+      renderAll();
+      showToast('All 5 bucket settings saved!');
+    }
+
+    function addDemoCircle() {
+      appState.circles.push({
+        id: `circle_${Date.now()}`,
+        name: '10-Month Circle',
+        startDate: new Date().toISOString().slice(0, 10),
+        durationMonths: 10,
+        monthlyContribution: 100,
+        contributions: [{ amount: 300 }],
+        milestones: [{ expectedAmount: 1000, received: false }]
+      });
+      saveState();
+      renderAll();
+      showToast('Sample circle added');
+    }
+
+    function loadDemoData() {
+      appState.buckets[0].openingBalance = 500;
+      appState.buckets[1].openingBalance = 400;
+      appState.buckets[2].openingBalance = 600;
+      appState.loans = [{ id: 'l1', borrower: 'Khalid', date: '2026-12-01', purpose: 'Car advance', principal: 250, repaid: 50, forgiven: 0 }];
+      saveState();
+      renderAll();
+      showToast('Demo data loaded');
+    }
+
+    function zeroAllData() {
+      appState = { currency: 'OMR', buckets: getDefaultBuckets(), transactions: [], loans: [], circles: [] };
+      saveState();
+      renderAll();
+      showToast('Reset to 0.000');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `vault5-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function deleteTransaction(id) {
+      appState.transactions = appState.transactions.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderAll() {
+      const totalLiquid = roundPrecision(appState.buckets.reduce((s, b) => s + getBucketBalance(b), 0));
+      let totalRecoverable = 0, activeLoans = 0;
+      const borrowers = new Set();
+      appState.loans.forEach(l => {
+        const r = getLoanRemaining(l);
+        if (r > 0) { totalRecoverable += r; activeLoans++; if (l.borrower) borrowers.add(l.borrower.toLowerCase()); }
+      });
+      totalRecoverable = roundPrecision(totalRecoverable);
+
+      document.getElementById('kpi-liquid').textContent = formatMoney(totalLiquid);
+      document.getElementById('kpi-recoverable').textContent = formatMoney(totalRecoverable);
+      document.getElementById('kpi-borrower-count').textContent = borrowers.size;
+      document.getElementById('kpi-net-position').textContent = formatMoney(roundPrecision(totalLiquid + totalRecoverable));
+      const dp = appState.buckets.find(b => b.id === 'bucket_dry_powder');
+      document.getElementById('dry-powder-highlight').textContent = formatMoney(dp ? getBucketBalance(dp) : 0);
+
+      document.getElementById('nav-active-loans-badge').textContent = activeLoans;
+      document.getElementById('nav-active-circles-badge').textContent = appState.circles.length;
+      document.getElementById('demo-banner').classList.toggle('hidden', !(totalLiquid === 0 && appState.transactions.length === 0 && appState.loans.length === 0));
+
+      // Allocation bar
+      const items = appState.buckets.map(b => ({ label: b.name, value: Math.max(0, getBucketBalance(b)), color: b.color }));
+      if (totalRecoverable > 0) items.push({ label: 'Recoverable Loans', value: totalRecoverable, color: '#f59e0b' });
+      const grand = items.reduce((s, i) => s + i.value, 0);
+      document.getElementById('allocation-bar').innerHTML = grand <= 0
+        ? `<div class="h-full w-full bg-slate-200 dark:bg-slate-700 rounded-full"></div>`
+        : items.filter(i => i.value > 0).map(i => `<div style="width:${(i.value / grand) * 100}%;background:${i.color}" class="h-full"></div>`).join('');
+      document.getElementById('allocation-legend').innerHTML = items.map(i => `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${i.color}"></span>${escapeHTML(i.label)}: <strong>${formatMoney(i.value, false)}</strong></span>`).join('');
+
+      // Buckets grid
+      document.getElementById('buckets-grid').innerHTML = appState.buckets.map(b => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <div class="flex items-start justify-between">
+            <div><h3 class="text-sm font-bold">${escapeHTML(b.name)}</h3><p class="text-[11px] text-slate-500">${escapeHTML(b.type)}</p></div>
+            <button onclick="openBucketModal('${b.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i></button>
+          </div>
+          <div class="text-2xl font-extrabold tabular-nums">${formatMoney(getBucketBalance(b))}</div>
+        </div>
+      `).join('');
+
+      // Bulk editor
+      document.getElementById('bulk-buckets-editor').innerHTML = appState.buckets.map(b => `
+        <div class="py-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+          <div class="text-sm font-semibold">${escapeHTML(b.name)}</div>
+          <input type="number" step="any" min="0" data-bulk-open="${b.id}" value="${Number(b.openingBalance) || 0}" class="px-3 py-1.5 text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          <input type="number" step="any" min="0" data-bulk-goal="${b.id}" value="${Number(b.targetGoal) || 0}" class="px-3 py-1.5 text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        </div>
+      `).join('');
+
+      // Ledger filter & table
+      const fSel = document.getElementById('ledger-filter-bucket');
+      const curF = fSel.value || 'ALL';
+      fSel.innerHTML = `<option value="ALL">All 5 Buckets</option>` + appState.buckets.map(b => `<option value="${b.id}">${escapeHTML(b.name)}</option>`).join('');
+      fSel.value = curF;
+
+      const search = (document.getElementById('ledger-search')?.value || '').toLowerCase().trim();
+      const evF = document.getElementById('ledger-filter-event')?.value || 'ALL';
+      const rows = appState.transactions.filter(tx => (curF === 'ALL' || tx.bucketId === curF) && (evF === 'ALL' || tx.eventType === evF) && (!search || `${tx.person || ''} ${tx.note || ''}`.toLowerCase().includes(search)));
+      let sIn = 0, sOut = 0;
+      rows.forEach(r => r.direction === 'Inflow' ? sIn += r.amount : sOut += r.amount);
+      document.getElementById('ledger-count').textContent = rows.length;
+      document.getElementById('ledger-sum-in').textContent = formatMoney(sIn);
+      document.getElementById('ledger-sum-out').textContent = formatMoney(sOut);
+      document.getElementById('ledger-empty-state').classList.toggle('hidden', rows.length > 0);
+      document.getElementById('ledger-table-body').innerHTML = rows.map(tx => {
+        const b = appState.buckets.find(x => x.id === tx.bucketId);
+        const isIn = tx.direction === 'Inflow';
+        return `<tr>
+          <td class="py-3 px-4 text-xs">${escapeHTML(tx.date)}</td>
+          <td class="py-3 px-4 text-xs font-medium">${escapeHTML(b ? b.name : tx.bucketId)}</td>
+          <td class="py-3 px-4 text-xs">${escapeHTML(tx.eventType)}</td>
+          <td class="py-3 px-4 text-xs text-slate-500">${escapeHTML([tx.person, tx.note].filter(Boolean).join(' — '))}</td>
+          <td class="py-3 px-4 text-xs font-bold text-right tabular-nums ${isIn ? 'text-emerald-600' : 'text-rose-600'}">${isIn ? '+' : '-'}${formatMoney(tx.amount)}</td>
+          <td class="py-3 px-4 text-right"><button onclick="deleteTransaction('${tx.id}')" class="text-xs text-rose-500 hover:underline cursor-pointer">Delete</button></td>
+        </tr>`;
+      }).join('');
+
+      // Recent list
+      document.getElementById('recent-transactions-list').innerHTML = rows.slice(-5).reverse().map(tx => {
+        const b = appState.buckets.find(x => x.id === tx.bucketId);
+        const isIn = tx.direction === 'Inflow';
+        return `<div class="px-4 sm:px-5 py-3 flex items-center justify-between"><div><div class="text-sm font-semibold">${escapeHTML(tx.eventType)}</div><div class="text-xs text-slate-500">${escapeHTML(tx.date)} &bull; ${escapeHTML(b ? b.name : tx.bucketId)}</div></div><div class="text-sm font-extrabold tabular-nums ${isIn ? 'text-emerald-600' : 'text-rose-600'}">${isIn ? '+' : '-'}${formatMoney(tx.amount)}</div></div>`;
+      }).join('') || `<div class="p-6 text-center text-xs text-slate-500">No savings transactions logged yet.</div>`;
+
+      // Loans grid
+      document.getElementById('loans-grid').innerHTML = appState.loans.map(l => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-2">
+          <div class="flex justify-between"><h3 class="text-sm font-bold">${escapeHTML(l.borrower)}</h3><span class="text-xs font-bold text-amber-600">${formatMoney(getLoanRemaining(l))} left</span></div>
+          <p class="text-xs text-slate-500">${escapeHTML(l.purpose)} &bull; ${escapeHTML(l.date)}</p>
+        </div>
+      `).join('') || `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-xs text-slate-500">No recoverable loans recorded yet.</div>`;
+
+      // Circles
+      document.getElementById('circles-grid').innerHTML = appState.circles.map(c => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-2">
+          <h3 class="text-sm font-bold">${escapeHTML(c.name)}</h3>
+          <p class="text-xs text-slate-500">${c.durationMonths} mos &bull; ${formatMoney(c.monthlyContribution)}/mo</p>
+        </div>
+      `).join('') || `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center text-xs text-slate-500">No saving circles added yet.</div>`;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadState();
+      const savedUrl = getSheetSyncUrl();
+      if (savedUrl) {
+        document.getElementById('sheet-sync-url').value = savedUrl;
+        updateSheetSyncBadge('Connected', 'ok');
+      }
+      renderAll();
+      switchTab('buckets');
+      if (savedUrl) pullStateFromGoogleSheet();
+    });
+  </script>
+</body>
+</html>
